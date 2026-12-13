@@ -3,10 +3,10 @@
 The user interface of **LinkUp** is built using React, powered by Vite for development and compilation, and designed with Material-UI (MUI) components. It provides a real-time, low-latency video conferencing and instant messaging user interface.
 
 ## 🛠️ Features
-* **Signaling & P2P Stream Connection:** Interacts with the backend signaling server using `socket.io-client` to negotiate WebRTC direct connections.
-* **Responsive Video Interface:** Offers fluid video grids supporting multi-peer screens, audio/video toggle actions, and screen-sharing functions.
+* **SFU Media Connection:** Joins LiveKit rooms with short-lived credentials from the backend.
+* **Responsive Video Interface:** Offers four-person layouts, adaptive media subscriptions, audio/video controls, screen sharing, and browser picture-in-picture where supported.
 * **Onboarding & Authentication Flow:** Fully featured landing, register, login, and dashboard (Home) pages, incorporating Google OAuth SSO integration.
-* **Real-time Live Chat Overlay:** Side panel chat integration synced across peers in the active meeting room.
+* **Real-time Live Chat Overlay:** Side panel chat integration synced across attendees in the active meeting room.
 
 ## 📂 Directory Structure
 

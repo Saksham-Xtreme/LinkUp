@@ -123,16 +123,30 @@ const addToHistory = async (req, res) => {
         // 2. Decode the JWT to securely get the user's ID
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // 3. Create the new meeting record matching your Meeting schema
-        const newMeeting = new Meeting({
-            user_id: decoded.id,
-            meeting_code: meeting_code
-        });
+        const now = new Date();
+        const filter = { user_id: decoded.id, meeting_code };
+        const existingMeeting = await Meeting.findOne(filter);
+        let completedDuration = existingMeeting?.duration_seconds || 0;
 
-        // 4. Save to MongoDB
-        await newMeeting.save();
+        // Recover an unfinished call interval before starting a new one.
+        if (existingMeeting?.call_started_at) {
+            completedDuration = (existingMeeting.duration_at_start_seconds || 0)
+                + Math.max(0, Math.floor((now - existingMeeting.call_started_at) / 1000));
+        }
 
-        return res.status(httpStatus.CREATED).json({ message: "Meeting successfully added to history" });
+        await Meeting.findOneAndUpdate(
+            filter,
+            { $set: {
+                date: now,
+                duration_seconds: completedDuration,
+                duration_at_start_seconds: completedDuration,
+                call_started_at: now,
+                ended_at: null,
+            } },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+
+        return res.status(httpStatus.OK).json({ message: "Meeting history updated" });
 
     } catch (error) {
         console.error("Add to history error:", error);
@@ -146,5 +160,40 @@ const addToHistory = async (req, res) => {
     }
 };
 
+const updateHistoryDuration = async (req, res) => {
+    const { token, meeting_code, complete = false } = req.body;
+    if (!token || !meeting_code) {
+        return res.status(httpStatus.BAD_REQUEST).json({ message: "Token and meeting code are required" });
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const meeting = await Meeting.findOne({ user_id: decoded.id, meeting_code });
+        if (!meeting) {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Meeting history was not found" });
+        }
+
+        if (meeting.call_started_at) {
+            const now = new Date();
+            const baseDuration = meeting.duration_at_start_seconds || 0;
+            const elapsed = Math.max(0, Math.floor((now - meeting.call_started_at) / 1000));
+            meeting.duration_seconds = baseDuration + elapsed;
+            if (complete) {
+                meeting.call_started_at = null;
+                meeting.ended_at = now;
+            }
+            await meeting.save();
+        }
+
+        return res.status(httpStatus.OK).json({ duration_seconds: meeting.duration_seconds });
+    } catch (error) {
+        if (error.name === "TokenExpiredError" || error.name === "JsonWebTokenError") {
+            return res.status(httpStatus.UNAUTHORIZED).json({ message: "Invalid or expired token" });
+        }
+        console.error("Meeting duration update failed:", error);
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Failed to update meeting duration" });
+    }
+};
+
 // Don't forget to export it alongside your other controllers!
-export { login, register, getHistory, addToHistory };
+export { login, register, getHistory, addToHistory, updateHistoryDuration };

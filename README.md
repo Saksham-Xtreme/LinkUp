@@ -25,21 +25,23 @@
 
 ### 📹 High-Fidelity Video
 
-* **P2P WebRTC:** Low-latency 1:1 video and audio.
-* **Collaborative Tools:** Integrated Screen Sharing.
+* **SFU WebRTC:** LiveKit routes room media for meetings of up to four people.
+* **Adaptive Media:** Adaptive subscriptions and dynacast reduce unnecessary video bandwidth and decoding.
+* **Collaborative Tools:** Integrated screen sharing and in-call chat.
 * **Media Privacy:** Granular toggles for Camera and Microphone.
 
 ---
 
 ## 🏗️ System Architecture
 
-LinkUp utilizes a **Hybrid Mesh Architecture**. While chat data and signaling metadata pass through our Node.js relay, the heavy video/audio data travels Peer-to-Peer (P2P) for maximum privacy and speed.
+LinkUp uses a **Selective Forwarding Unit (SFU)** for meeting media. Browsers publish media to LiveKit, which forwards the needed streams to other participants. The Node.js backend issues short-lived room tokens, while Socket.IO carries in-call chat.
 
 ```mermaid
 graph TD
-    A[React Frontend] <-->|Signaling/Chat| B[Socket.io Server]
+    A[React Frontend] -->|Room token| B[Node.js API]
     B <--> C[MongoDB]
-    A <-->|WebRTC P2P Stream| D[Remote Peer]
+    A <-->|WebRTC media| D[LiveKit SFU]
+    A <-->|In-call chat| E[Socket.io]
     
 
 ```
@@ -50,8 +52,8 @@ graph TD
 
 | Layer | Technology |
 | --- | --- |
-| **Frontend** | React.js, Material UI, WebRTC API, Socket.io-client |
-| **Backend** | Node.js, Express.js, Socket.io |
+| **Frontend** | React.js, Material UI, LiveKit Client SDK, WebRTC |
+| **Backend** | Node.js, Express.js, Socket.io, LiveKit Server SDK |
 | **Database** | MongoDB (Mongoose ODM) |
 | **Auth** | Google OAuth 2.0 (Passport.js) |
 
@@ -111,6 +113,10 @@ Detailed list of variables required to configure the system:
 
 ### Frontend `.env`
 * `VITE_BACKEND_URL` - Endpoint of the running Backend server (e.g., `http://localhost:8000`).
+
+### Meeting media (Backend `.env`)
+* `LIVEKIT_URL` - LiveKit WebSocket endpoint.
+* `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` - Server-only LiveKit credentials. Never expose these in the frontend.
 
 ---
 

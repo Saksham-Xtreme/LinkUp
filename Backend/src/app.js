@@ -11,6 +11,7 @@ import cors from "cors";
 
 import passport from "./config/passport.js";
 import authRoutes from "./routes/auth.routes.js";
+import meetingRoutes from "./routes/meetings.routes.js";
 
 const app = express();
 const server = createServer(app);
@@ -43,6 +44,7 @@ app.use(express.json({limit : "40kb"}));
 app.use(express.urlencoded({limit : "40kb", extended : true}));
 
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/meetings", meetingRoutes);
 app.use("/auth", authRoutes);
 
 app.get("/", (req, res) => {

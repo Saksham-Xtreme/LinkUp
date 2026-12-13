@@ -1,4 +1,6 @@
-Building a custom video conferencing engine with React and WebRTC is a significant engineering feat. Below is a deep-dive technical breakdown of your `VideoMeet` component, organized by functional layers.
+> **Legacy implementation note:** This document describes the former peer-to-peer mesh implementation. The current `VideoMeet.jsx` uses LiveKit rooms for media and Socket.IO only for chat. Treat the code-specific details below as historical reference.
+
+Building a custom video conferencing engine with React and WebRTC is a significant engineering feat. Below is a deep-dive technical breakdown of the former `VideoMeet` component, organized by functional layers.
 
 ---
 

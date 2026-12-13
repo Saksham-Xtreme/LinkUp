@@ -8,6 +8,16 @@ import { useAuth } from "../contexts/AuthContext";
 import Footer from '../components/Footer';
 import "../styles/home.css"; // Ensure this path matches where your CSS file is saved
 
+const formatMeetingDuration = (seconds) => {
+  const totalSeconds = Math.max(0, Number(seconds) || 0);
+  if (totalSeconds < 60) return "<1 min";
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${totalMinutes} min`;
+  return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
+};
+
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -56,7 +66,7 @@ export default function Home() {
   }, [location, navigate]);
 
   const handleCreateMeeting = () => {
-    const newRoomCode = Math.random().toString(36).substring(2, 10);
+    const newRoomCode = crypto.randomUUID().replaceAll("-", "");
     navigate(`/room/${newRoomCode}`);
   };
 
@@ -149,6 +159,7 @@ export default function Home() {
                           </Typography>
                           <Typography className="historyDateText">
                             {new Date(meeting.date).toLocaleDateString()} at {new Date(meeting.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {meeting.duration_seconds !== null && meeting.duration_seconds !== undefined && Number.isFinite(Number(meeting.duration_seconds)) && ` · ${formatMeetingDuration(meeting.duration_seconds)}`}
                           </Typography>
                         </Box>
                         <Button 
