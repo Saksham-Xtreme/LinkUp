@@ -4,9 +4,12 @@ import httpStatus from "http-status";
 import axios from "axios";
 import { AuthContext } from "./AuthContextValue";
 
-const apiBaseUrl = (import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/$/, "");
+const configuredApiUrl = (import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/$/, "");
+const usersApiUrl = configuredApiUrl.endsWith("/api/v1")
+    ? `${configuredApiUrl}/users`
+    : `${configuredApiUrl}/api/v1/users`;
 const client = axios.create({
-    baseURL: `${apiBaseUrl}/api/v1/users`
+    baseURL: usersApiUrl
 });
 
 
@@ -83,7 +86,7 @@ export const AuthProvider = ({ children }) => {
         const token = localStorage.getItem("token");
         if (!token) return null;
 
-        const response = await fetch(`${apiBaseUrl}/api/v1/users/update_history_duration`, {
+        const response = await fetch(`${usersApiUrl}/update_history_duration`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token, meeting_code: meetingCode, complete }),
