@@ -34,10 +34,10 @@ function getTokenName() {
 function ParticipantTile({ participant, isLocal, onRefChange }) {
   const tracks = Array.from(participant.trackPublications.values())
     .map((publication) => ({ publication, track: publication.track }))
-    .filter(({ track }) => track);
+    .filter(({ track, publication }) => track && !publication.isMuted);
   const camera = tracks.find(({ track }) => track.kind === Track.Kind.Video && track.source === Track.Source.Camera);
   const screen = tracks.find(({ track }) => track.kind === Track.Kind.Video && track.source === Track.Source.ScreenShare);
-  const audioTracks = tracks.filter(({ track }) => track.kind === Track.Kind.Audio);
+  const audioTracks = tracks.filter(({ track }) => track.kind === Track.Kind.Audio && !isLocal);
   const cameraRef = useRef(null);
   const screenRef = useRef(null);
 
@@ -45,7 +45,7 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
     const element = cameraRef.current;
     if (!camera?.track || !element) return undefined;
     camera.track.attach(element);
-    element.muted = isLocal;
+    element.muted = true;
     onRefChange(participant.identity, element);
     return () => {
       camera.track.detach(element);
@@ -62,7 +62,7 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
 
   const cameraMuted = camera?.publication.isMuted || !camera;
   return (
-    <article className={`${styles.tile} ${screen ? styles.tilePresenting : ""}`}>
+    <article className={`${styles.tile} ${isLocal ? styles.localTile : styles.remoteTile} ${screen ? styles.tilePresenting : ""}`}>
       {screen && <video ref={screenRef} autoPlay playsInline className={styles.screenVideo} />}
       {camera && !cameraMuted && !screen && <video ref={cameraRef} autoPlay playsInline className={styles.cameraVideo} />}
       {cameraMuted && !screen && (
@@ -81,7 +81,7 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
   );
 }
 
-function AudioTrack({ track, isLocal }) {
+function AudioTrack({ track }) {
   const ref = useRef(null);
   useEffect(() => {
     const element = ref.current;
@@ -89,7 +89,7 @@ function AudioTrack({ track, isLocal }) {
     track.attach(element);
     return () => track.detach(element);
   }, [track]);
-  return <audio ref={ref} autoPlay muted={isLocal} />;
+  return <audio ref={ref} autoPlay />;
 }
 
 export default function VideoMeetComponent() {
@@ -259,7 +259,7 @@ export default function VideoMeetComponent() {
         setMicOn(false);
       }
       try {
-        await room.localParticipant.setCameraEnabled(true);
+      await room.localParticipant.setCameraEnabled(true, { resolution: VideoPresets.h720.resolution });
         setCameraOn(true);
       } catch {
         setCameraOn(false);
@@ -295,7 +295,8 @@ export default function VideoMeetComponent() {
   const toggleCamera = async () => {
     try {
       const next = !cameraOn;
-      await roomRef.current?.localParticipant.setCameraEnabled(next);
+      if (!roomRef.current) return;
+      await roomRef.current.localParticipant.setCameraEnabled(next, next ? { resolution: VideoPresets.h720.resolution } : undefined);
       setCameraOn(next);
       refreshParticipants(roomRef.current);
     } catch { setError("Could not change the camera. Check browser permissions and try again."); }
@@ -403,7 +404,7 @@ export default function VideoMeetComponent() {
               isLocal={participant.identity === roomRef.current?.localParticipant.identity}
               onRefChange={setVideoRef} />
           ))}
-          {participants.length < 2 && <div className={styles.waitingCard}><div className={styles.waitingIcon}>+</div><h2>Waiting for others</h2><p>Share the meeting link to bring everyone in.</p><Button onClick={copyInvite} startIcon={<ContentCopyIcon />}>Copy link</Button></div>}
+          {participants.length === 0 && <div className={styles.waitingCard}><div className={styles.waitingIcon}>+</div><h2>Waiting for others</h2><p>Share the meeting link to bring everyone in.</p><Button onClick={copyInvite} startIcon={<ContentCopyIcon />}>Copy link</Button></div>}
         </div>
         {chatOpen && (
           <aside className={styles.chatPanel}>
