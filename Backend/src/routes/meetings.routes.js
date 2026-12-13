@@ -5,7 +5,7 @@ import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 
 const router = Router();
 const MAX_PARTICIPANTS = 4;
-const ROOM_CODE_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
+const ROOM_CODE_PATTERN = /^[a-z1-9]{6}$/;
 
 function getRoomService() {
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;

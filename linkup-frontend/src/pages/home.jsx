@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Button, TextField, Typography, Box, Grid, Card, CardContent } from "@mui/material";
+import { Button, TextField, Typography, Box, Card, CardContent } from "@mui/material";
 import VideoCallIcon from "@mui/icons-material/VideoCall";
 import KeyboardIcon from "@mui/icons-material/Keyboard";
 import RestoreIcon from '@mui/icons-material/Restore';
-import { useAuth } from "../contexts/AuthContext"; 
+import { useAuth } from "../contexts/useAuth";
 import Footer from '../components/Footer';
 import "../styles/home.css"; // Ensure this path matches where your CSS file is saved
 
@@ -18,55 +18,66 @@ const formatMeetingDuration = (seconds) => {
   return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
 };
 
+const createMeetingCode = () => {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz123456789";
+  const code = [];
+  while (code.length < 6) {
+    const randomValues = new Uint8Array(16);
+    crypto.getRandomValues(randomValues);
+    for (const value of randomValues) {
+      if (value < 245) code.push(alphabet[value % alphabet.length]);
+      if (code.length === 6) break;
+    }
+  }
+  return code.join("");
+};
+
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
   const [roomCode, setRoomCode] = useState("");
   const { getHistoryOfUser } = useAuth();
   const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
 
   useEffect(() => {
-    // 1. Check for token in URL and save it first
     const params = new URLSearchParams(location.search);
     const urlToken = params.get("token");
-
     if (urlToken) {
       localStorage.setItem("token", urlToken);
       navigate("/home", { replace: true });
+      return;
     }
 
-    // 2. Now fetch the history
-    const fetchHistory = async () => {
-      if (!localStorage.getItem("token")) return;
+    const token = localStorage.getItem("token");
+    if (!token) return undefined;
 
-      try {
-        const data = await getHistoryOfUser();
-        // Extract the array safely so .map() doesn't crash
+    let active = true;
+    getHistoryOfUser()
+      .then((data) => {
+        if (!active) return;
         if (Array.isArray(data)) setHistory(data);
-        else if (data && Array.isArray(data.history)) setHistory(data.history);
-        else if (data && Array.isArray(data.meetingHistory)) setHistory(data.meetingHistory);
+        else if (Array.isArray(data?.history)) setHistory(data.history);
+        else if (Array.isArray(data?.meetingHistory)) setHistory(data.meetingHistory);
         else setHistory([]);
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error("Error fetching history:", error);
-        setHistory([]);
-      }
-    };
+        if (active) {
+          setHistory([]);
+          setHistoryError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
 
-    fetchHistory();
+    return () => { active = false; };
   }, [location.search, navigate, getHistoryOfUser]);
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const token = params.get("token");
-
-    if (token) {
-      localStorage.setItem("token", token);
-      navigate("/home", { replace: true });
-    }
-  }, [location, navigate]);
-
   const handleCreateMeeting = () => {
-    const newRoomCode = crypto.randomUUID().replaceAll("-", "");
+    const newRoomCode = createMeetingCode();
     navigate(`/room/${newRoomCode}`);
   };
 
@@ -98,10 +109,10 @@ export default function Home() {
 
       {/* Main Content Area */}
       <Box className="contentWrapper">
-        <Grid container className="homeContainer">
+        <Box className="homeContainer">
           
           {/* Left Side - Meeting Controls */}
-          <Grid item xs={12} md={6} className="heroSection">
+          <Box className="heroSection">
             <Typography className="heroTitle">
                 Deeply connected. <br/> No matter the distance.
             </Typography>
@@ -124,24 +135,24 @@ export default function Home() {
                 <KeyboardIcon className="keyboardIcon" />
                 <TextField
                   variant="standard"
-                  placeholder="Enter a connection code."
+                  placeholder="Enter 6-character code"
                   value={roomCode}
-                  onChange={(e) => setRoomCode(e.target.value)}
+                  onChange={(e) => setRoomCode(e.target.value.toLowerCase().replace(/[^a-z1-9]/g, "").slice(0, 6))}
                   InputProps={{ disableUnderline: true }}
+                  inputProps={{ maxLength: 6, autoCapitalize: "none", spellCheck: false }}
                   className="roomInput"
                 />
               </Box>
 
               {roomCode && (
-                <Button onClick={handleJoinMeeting} className="joinBtn">
+                <Button onClick={handleJoinMeeting} disabled={roomCode.length !== 6} className="joinBtn">
                   Join
                 </Button>
               )}
             </Box>
-          </Grid>
+          </Box>
 
-          {/* Right Side - Meeting History (Needs CSS classes!) */}
-          <Grid item xs={12} md={6} className="graphicSection">
+          <Box className="graphicSection">
             <Box className="historyContainer">
               
               <Typography className="historyHeader">
@@ -149,7 +160,11 @@ export default function Home() {
               </Typography>
 
               <Box className="historyList">
-                {Array.isArray(history) && history.length > 0 ? (
+                {historyLoading ? (
+                  <Typography className="emptyHistoryText">Loading your meeting history…</Typography>
+                ) : historyError ? (
+                  <Typography className="emptyHistoryText">Meeting history could not load. Refresh to try again.</Typography>
+                ) : Array.isArray(history) && history.length > 0 ? (
                   history.map((meeting, index) => (
                     <Card key={index} className="historyCard">
                       <CardContent className="historyCardContent">
@@ -180,9 +195,9 @@ export default function Home() {
               </Box>
 
             </Box>
-          </Grid>
+          </Box>
 
-        </Grid>
+        </Box>
       </Box>
       <Footer />
     </Box>

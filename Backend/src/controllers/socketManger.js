@@ -1,6 +1,6 @@
 import { Server } from "socket.io";
 
-const ROOM_CODE_PATTERN = /^[a-zA-Z0-9_-]{8,64}$/;
+const ROOM_CODE_PATTERN = /^[a-z1-9]{6}$/;
 const MAX_CHAT_HISTORY = 100;
 const chatHistory = new Map();
 

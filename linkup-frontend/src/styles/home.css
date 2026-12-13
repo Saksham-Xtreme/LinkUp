@@ -33,8 +33,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 1.5rem 5%;
-    background: transparent; /* Removed the heavy line at the top */
+    min-height: 76px;
+    padding: 1rem 5%;
+    background: rgba(12, 17, 29, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     position: sticky;
     top: 0;
     z-index: 100;
@@ -84,15 +89,18 @@
   .contentWrapper {
     flex: 1;
     display: flex;
-    align-items: center; /* PERFECTLY vertically centers the grid */
+    align-items: center;
     justify-content: center;
-    padding: 2rem 5%;
+    padding: clamp(2rem, 6vh, 5rem) 5%;
   }
   
   .homeContainer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+    gap: clamp(28px, 5vw, 72px);
     width: 100%;
-    max-width: 1200px; /* Constrains it so it doesn't stretch too wide on huge monitors */
-    align-items: center; /* Aligns left and right blocks together */
+    max-width: 1280px;
+    align-items: center;
   }
   
   /* =========================
@@ -200,13 +208,15 @@
   ========================= */
   .graphicSection {
     display: flex;
-    justify-content: flex-end; /* Pushes history exactly to the right */
+    min-width: 0;
+    justify-content: flex-end;
     align-items: center;
   }
   
   .historyContainer {
     width: 100%;
-    max-width: 480px; /* Slightly narrower for a cleaner look */
+    max-width: 520px;
+    margin-left: auto;
     background: var(--glass-bg);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
@@ -306,13 +316,18 @@
   ========================= */
   @media (max-width: 900px) {
     .contentWrapper {
-        padding: 2rem 5%;
+        padding: 2.5rem 6%;
+    }
+
+    .homeContainer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 34px;
     }
   
     .heroSection {
       padding-right: 0;
       text-align: center;
-      margin-bottom: 3rem; /* Adds space before history box stacks under it */
+      margin-bottom: 0;
     }
   
     .heroSubtitle {
@@ -325,6 +340,23 @@
     }
   
     .graphicSection {
-      justify-content: center; /* Centers history box on mobile */
+      justify-content: center;
     }
+
+    .historyContainer {
+      max-width: 680px;
+      margin-inline: auto;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .homeNav { min-height: 66px; padding-inline: 18px; }
+    .contentWrapper { padding: 2rem 18px; }
+    .homeContainer { gap: 26px; }
+    .heroTitle { font-size: clamp(2.35rem, 12vw, 3.2rem) !important; }
+    .heroSubtitle { margin-bottom: 2rem !important; font-size: 1.05rem !important; }
+    .historyContainer { padding: 22px 16px; border-radius: 20px; }
+    .historyCardContent { gap: 12px; padding: 14px !important; }
+    .historyRoomText { font-size: .9rem !important; }
+    .historyDateText { font-size: .72rem !important; }
   }

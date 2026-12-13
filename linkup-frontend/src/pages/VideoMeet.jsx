@@ -16,7 +16,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import PictureInPictureAltIcon from "@mui/icons-material/PictureInPictureAlt";
 import { Room, RoomEvent, Track, VideoPresets } from "livekit-client";
 import styles from "../styles/videoComponent.module.css";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "../contexts/useAuth";
 
 const backendUrl = (import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/$/, "");
 
@@ -42,20 +42,22 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
   const screenRef = useRef(null);
 
   useEffect(() => {
-    if (!camera?.track || !cameraRef.current) return undefined;
-    camera.track.attach(cameraRef.current);
-    cameraRef.current.muted = isLocal;
-    onRefChange(participant.identity, cameraRef.current);
+    const element = cameraRef.current;
+    if (!camera?.track || !element) return undefined;
+    camera.track.attach(element);
+    element.muted = isLocal;
+    onRefChange(participant.identity, element);
     return () => {
-      camera.track.detach(cameraRef.current);
+      camera.track.detach(element);
       onRefChange(participant.identity, null);
     };
   }, [camera?.track, participant.identity, isLocal, onRefChange]);
 
   useEffect(() => {
-    if (!screen?.track || !screenRef.current) return undefined;
-    screen.track.attach(screenRef.current);
-    return () => screen.track.detach(screenRef.current);
+    const element = screenRef.current;
+    if (!screen?.track || !element) return undefined;
+    screen.track.attach(element);
+    return () => screen.track.detach(element);
   }, [screen?.track]);
 
   const cameraMuted = camera?.publication.isMuted || !camera;
@@ -82,9 +84,10 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
 function AudioTrack({ track, isLocal }) {
   const ref = useRef(null);
   useEffect(() => {
-    if (!ref.current) return undefined;
-    track.attach(ref.current);
-    return () => track.detach(ref.current);
+    const element = ref.current;
+    if (!element) return undefined;
+    track.attach(element);
+    return () => track.detach(element);
   }, [track]);
   return <audio ref={ref} autoPlay muted={isLocal} />;
 }

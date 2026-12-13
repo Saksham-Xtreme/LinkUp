@@ -4,7 +4,7 @@ import GoogleIcon from "@mui/icons-material/Google";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import Footer from '../components/Footer';
 // 1. Changed import to useAuth
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "../contexts/useAuth";
 import "../App.css";
 
 const defaultTheme = createTheme();

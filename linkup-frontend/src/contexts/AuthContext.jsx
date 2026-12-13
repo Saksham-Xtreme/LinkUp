@@ -1,9 +1,8 @@
-import React, { createContext, useState, useContext } from "react";
+import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import httpStatus from "http-status";
 import axios from "axios";
-
-const AuthContext = createContext({});
+import { AuthContext } from "./AuthContextValue";
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/$/, "");
 const client = axios.create({
@@ -17,44 +16,32 @@ export const AuthProvider = ({ children }) => {
     const [userData, setUserData] = useState(null);
 
     const handleRegister = async (name, username, email, password) => {
-        try {
-            let request = await client.post("/register", {
-                name: name,
-                username: username,
-                email: email,
-                password: password
-            });
+        const request = await client.post("/register", {
+            name: name,
+            username: username,
+            email: email,
+            password: password
+        });
 
-            if (request.status === httpStatus.CREATED) {
-                return request.data.message;
-            }
-
-        } catch(err) {
-            throw err;
+        if (request.status === httpStatus.CREATED) {
+            return request.data.message;
         }
     };
 
     const handleLogin = async (username, password) => {
-        try {
-            let request = await client.post("/login", {
-                username: username, 
-                password: password
-            });
+        const request = await client.post("/login", {
+            username: username,
+            password: password
+        });
 
-            if(request.status === httpStatus.OK) {
-                localStorage.setItem("token", request.data.token);
-                // Use React Router for smooth navigation instead of a full page reload
-                router("/home"); 
-            }
-
-        } catch(err) {
-            // Throw the error so Authentication.jsx can catch and display it
-            throw err; 
+        if (request.status === httpStatus.OK) {
+            localStorage.setItem("token", request.data.token);
+            router("/home");
         }
     };
 
     // 1. Fetch History Function
-    const getHistoryOfUser = async () => {
+    const getHistoryOfUser = useCallback(async () => {
         try {
             const token = localStorage.getItem("token");
             
@@ -71,7 +58,7 @@ export const AuthProvider = ({ children }) => {
             console.error("Failed to fetch history:", err);
             throw err;
         }
-    };
+    }, []);
 
     // 2. Add to History Function
     const addToUserHistory = async (meetingCode) => {
@@ -124,6 +111,3 @@ export const AuthProvider = ({ children }) => {
         </AuthContext.Provider>
     );
 };
-
-// Export the custom hook so other files can use it!
-export const useAuth = () => useContext(AuthContext);
