@@ -2,6 +2,14 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+console.log("LIVEKIT CONFIG CHECK:", {
+  url: process.env.LIVEKIT_URL,
+  hasApiKey: !!process.env.LIVEKIT_API_KEY,
+  apiKeyLength: process.env.LIVEKIT_API_KEY?.length,
+  hasApiSecret: !!process.env.LIVEKIT_API_SECRET,
+  apiSecretLength: process.env.LIVEKIT_API_SECRET?.length,
+});
+
 import express  from "express";
 import {createServer} from "node:http"
 // import {Server} from "socket.io";
