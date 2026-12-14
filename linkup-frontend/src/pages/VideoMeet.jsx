@@ -8,6 +8,7 @@ import VideocamIcon from "@mui/icons-material/Videocam";
 import VideocamOffIcon from "@mui/icons-material/VideocamOff";
 import MicIcon from "@mui/icons-material/Mic";
 import MicOffIcon from "@mui/icons-material/MicOff";
+import VolumeOffIcon from "@mui/icons-material/VolumeOff";
 import CallEndIcon from "@mui/icons-material/CallEnd";
 import ScreenShareIcon from "@mui/icons-material/ScreenShare";
 import StopScreenShareIcon from "@mui/icons-material/StopScreenShare";
@@ -64,7 +65,7 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
   return (
     <article className={`${styles.tile} ${isLocal ? styles.localTile : styles.remoteTile} ${screen ? styles.tilePresenting : ""}`}>
       {screen && <video ref={screenRef} autoPlay playsInline className={styles.screenVideo} />}
-      {camera && !cameraMuted && !screen && <video ref={cameraRef} autoPlay playsInline className={styles.cameraVideo} />}
+      {camera && !cameraMuted && (!screen || isLocal) && <video ref={cameraRef} autoPlay playsInline className={`${styles.cameraVideo} ${screen ? styles.sharerCamera : ""}`} />}
       {cameraMuted && !screen && (
         <div className={styles.avatarStage}>
           <Avatar className={styles.participantAvatar}>{participant.name?.charAt(0)?.toUpperCase() || "?"}</Avatar>
@@ -75,6 +76,7 @@ function ParticipantTile({ participant, isLocal, onRefChange }) {
       ))}
       <div className={styles.tileLabel}>
         <span>{participant.name || "Guest"}{isLocal ? " (you)" : ""}</span>
+        {participant.isMicrophoneEnabled === false && <VolumeOffIcon className={styles.mutedMark} aria-label="Microphone muted" />}
         {participant.isSpeaking && <span className={styles.speakingMark} aria-label="Speaking" />}
       </div>
     </article>
@@ -118,6 +120,7 @@ export default function VideoMeetComponent() {
   const [error, setError] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [messages, setMessages] = useState([]);
+  const [chatPreview, setChatPreview] = useState(null);
   const [message, setMessage] = useState("");
   const [unread, setUnread] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -275,7 +278,10 @@ export default function VideoMeetComponent() {
       socket.on("connect", () => socket.emit("join-call", roomCode));
       socket.on("chat-message", (data, sender, senderId) => {
         if (senderId === socket.id) return;
-        setMessages((current) => [...current, { sender: sender || "Guest", data }]);
+        const incoming = { sender: sender || "Guest", data };
+        setMessages((current) => [...current, incoming]);
+        setChatPreview(incoming);
+        window.setTimeout(() => setChatPreview((current) => current === incoming ? null : current), 3000);
         setUnread((count) => count + 1);
       });
       try {
@@ -403,7 +409,7 @@ export default function VideoMeetComponent() {
       </header>
 
       <section className={`${styles.meetingBody} ${chatOpen ? styles.withChat : ""}`}>
-        <div className={styles.conferenceView} data-count={participants.length}>
+        <div className={`${styles.conferenceView} ${participants.some((participant) => participant.isScreenShareEnabled) ? styles.presenting : ""}`} data-count={participants.length}>
           {participants.map((participant) => (
             <ParticipantTile key={participant.identity} participant={participant}
               isLocal={participant.identity === roomRef.current?.localParticipant.identity}
@@ -420,6 +426,7 @@ export default function VideoMeetComponent() {
             <div className={styles.chatComposer}><TextField value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} placeholder="Send a message" size="small" fullWidth multiline maxRows={3} /><Button onClick={sendMessage} disabled={!message.trim()}>Send</Button></div>
           </aside>
         )}
+        {chatPreview && !chatOpen && <div className={styles.chatPreview} role="status"><strong>{chatPreview.sender}</strong><span>{chatPreview.data}</span></div>}
       </section>
 
       <footer className={styles.controlDock}>
