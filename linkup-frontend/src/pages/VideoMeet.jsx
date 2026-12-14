@@ -223,6 +223,11 @@ export default function VideoMeetComponent() {
       const room = new Room({
         adaptiveStream: true,
         dynacast: true,
+        audioCaptureDefaults: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
         videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
         disconnectOnPageLeave: true,
       });
